@@ -77,17 +77,18 @@ export async function POST(request: NextRequest) {
       isPublic
     } = await request.json()
 
-    // Get user's college
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { college: true }
-    })
-
-    if (!user?.collegeId) {
-      return NextResponse.json(
-        { message: "User must be associated with a college" },
-        { status: 400 }
-      )
+    // For demo purposes, use the first available college
+    let college = await prisma.college.findFirst()
+    
+    if (!college) {
+      // Create a demo college if none exists
+      college = await prisma.college.create({
+        data: {
+          name: 'Demo University',
+          description: 'A demo college for testing',
+          location: 'Demo City'
+        }
+      })
     }
 
     const event = await prisma.event.create({
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
         location,
         maxParticipants: maxParticipants ? parseInt(maxParticipants) : null,
         isPublic: isPublic !== false,
-        collegeId: user.collegeId,
+        collegeId: college.id,
         status: "UPCOMING"
       },
       include: {
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating event:", error)
     return NextResponse.json(
-      { message: "Internal server error" },
+      { message: "Internal server error", error: error.message },
       { status: 500 }
     )
   }

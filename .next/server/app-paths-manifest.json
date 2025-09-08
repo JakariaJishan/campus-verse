@@ -1,11 +1,11 @@
 {
   "/not-found": "app/not-found.js",
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/auth/signin/page": "app/auth/signin/page.js",
   "/dashboard/page": "app/dashboard/page.js",
+  "/settings/page": "app/settings/page.js",
   "/competitions/page": "app/competitions/page.js",
-  "/messages/page": "app/messages/page.js",
+  "/events/page": "app/events/page.js",
   "/events/create/page": "app/events/create/page.js",
   "/api/events/route": "app/api/events/route.js",
-  "/events/page": "app/events/page.js"
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/clubs/page": "app/clubs/page.js"
 }

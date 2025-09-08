@@ -1,5 +1,6 @@
 "use client"
 
+import { NotificationBell } from "@/components/notification-bell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatDate, formatRelativeTime } from "@/lib/utils"
 import {
     Award,
-    Bell,
     Calendar,
     LogOut,
     MessageSquare,
@@ -152,12 +152,12 @@ export default function DashboardPage() {
               <span className="text-xl font-bold">CampusVerse</span>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="icon">
-                <Bell className="h-5 w-5" />
-              </Button>
-              <Button variant="ghost" size="icon">
-                <Settings className="h-5 w-5" />
-              </Button>
+              <NotificationBell />
+              <Link href="/settings">
+                <Button variant="ghost" size="icon">
+                  <Settings className="h-5 w-5" />
+                </Button>
+              </Link>
               <Button variant="ghost" onClick={() => router.push("/api/auth/signout")}>
                 <LogOut className="h-4 w-4 mr-2" />
                 Sign Out

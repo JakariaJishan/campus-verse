@@ -1,0 +1,387 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  image     String?
+  role      UserRole @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  collegeId String?
+  college   College? @relation(fields: [collegeId], references: [id])
+  
+  clubMemberships ClubMember[]
+  eventRegistrations EventRegistration[]
+  eventWins       EventWin[]
+  achievements    Achievement[]
+  sentMessages    Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  teamMemberships TeamMember[]
+  notifications   Notification[]
+
+  @@map("users")
+}
+
+model College {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  logo        String?
+  website     String?
+  location    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users       User[]
+  clubs       Club[]
+  events      Event[]
+  competitions Competition[]
+  leaderboardEntries LeaderboardEntry[]
+
+  @@map("colleges")
+}
+
+model Club {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    ClubCategory
+  logo        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id])
+  members     ClubMember[]
+  events      Event[]
+
+  @@unique([name, collegeId])
+  @@map("clubs")
+}
+
+model ClubMember {
+  id        String      @id @default(cuid())
+  role      ClubRole    @default(MEMBER)
+  joinedAt  DateTime    @default(now())
+
+  // Relations
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  clubId    String
+  club      Club        @relation(fields: [clubId], references: [id])
+
+  @@unique([userId, clubId])
+  @@map("club_members")
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  category    EventCategory
+  type        EventType
+  startDate   DateTime
+  endDate     DateTime
+  location    String?
+  maxParticipants Int?
+  isPublic    Boolean     @default(true)
+  status      EventStatus @default(UPCOMING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  collegeId   String
+  college     College     @relation(fields: [collegeId], references: [id])
+  clubId      String?
+  club        Club?       @relation(fields: [clubId], references: [id])
+  registrations EventRegistration[]
+  competitions Competition[]
+  eventWins    EventWin[]
+
+  @@map("events")
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  status    RegistrationStatus @default(PENDING)
+  registeredAt DateTime @default(now())
+
+  // Relations
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+  @@map("event_registrations")
+}
+
+model Competition {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    CompetitionCategory
+  startDate   DateTime
+  endDate     DateTime
+  maxTeams    Int?
+  status      CompetitionStatus @default(UPCOMING)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id])
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id])
+  teams       Team[]
+  matches     Match[]
+
+  @@map("competitions")
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  // Relations
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  members       TeamMember[]
+  matches1      Match[] @relation("Team1Matches")
+  matches2      Match[] @relation("Team2Matches")
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  role      TeamRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  // Relations
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+
+  @@unique([userId, teamId])
+  @@map("team_members")
+}
+
+model Match {
+  id        String   @id @default(cuid())
+  title     String
+  startTime DateTime
+  endTime   DateTime?
+  status    MatchStatus @default(SCHEDULED)
+  score1    Int?
+  score2    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  team1Id       String
+  team1         Team        @relation("Team1Matches", fields: [team1Id], references: [id])
+  team2Id       String
+  team2         Team        @relation("Team2Matches", fields: [team2Id], references: [id])
+
+  @@map("matches")
+}
+
+model EventWin {
+  id        String   @id @default(cuid())
+  position  Int
+  points    Int
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+  @@map("event_wins")
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String?
+  points      Int
+  category    AchievementCategory
+  unlockedAt  DateTime @default(now())
+
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@map("achievements")
+}
+
+model LeaderboardEntry {
+  id        String   @id @default(cuid())
+  points    Int      @default(0)
+  rank      Int?
+  period    String   // "monthly", "yearly", "all-time"
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id])
+
+  @@unique([collegeId, period])
+  @@map("leaderboard_entries")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  // Relations
+  senderId  String
+  sender    User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId String
+  receiver  User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+
+  @@map("messages")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  type      NotificationType
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+// Enums
+enum UserRole {
+  STUDENT
+  CLUB_ADMIN
+  COLLEGE_ADMIN
+  SUPER_ADMIN
+}
+
+enum ClubCategory {
+  SPORTS
+  CULTURAL
+  TECHNICAL
+  LITERARY
+  SOCIAL
+  ACADEMIC
+  OTHER
+}
+
+enum ClubRole {
+  MEMBER
+  VICE_PRESIDENT
+  PRESIDENT
+  SECRETARY
+  TREASURER
+}
+
+enum EventCategory {
+  SPORTS
+  CULTURAL
+  TECHNICAL
+  LITERARY
+  SOCIAL
+  ACADEMIC
+  WORKSHOP
+  CONFERENCE
+}
+
+enum EventType {
+  COMPETITION
+  WORKSHOP
+  SEMINAR
+  FESTIVAL
+  TOURNAMENT
+  MEETUP
+}
+
+enum EventStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CompetitionCategory {
+  SPORTS
+  E_SPORTS
+  CULTURAL
+  TECHNICAL
+  LITERARY
+  ACADEMIC
+}
+
+enum CompetitionStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum AchievementCategory {
+  WELCOME
+  PARTICIPATION
+}
+
+enum TeamRole {
+  MEMBER
+  CAPTAIN
+  VICE_CAPTAIN
+}
+
+enum MatchStatus {
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  EVENT_REMINDER
+  COMPETITION_UPDATE
+  ACHIEVEMENT_UNLOCKED
+  MESSAGE_RECEIVED
+  REGISTRATION_APPROVED
+  REGISTRATION_REJECTED
+}
